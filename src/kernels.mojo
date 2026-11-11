@@ -40,7 +40,7 @@ def mn_add(a_addr: Int, b_addr: Int, dst_addr: Int, n: Int) abi("C"):
     var dst = fp(dst_addr)
     var i = 0
     while i + W <= n:
-        dst.store(i, a.load[width=W](i) + b.load[width=W](i))
+        dst.store(i, a.unsafe_load[width=W](i) + b.unsafe_load[width=W](i))
         i += W
     while i < n:
         dst[i] = a[i] + b[i]
@@ -54,7 +54,7 @@ def mn_subtract(a_addr: Int, b_addr: Int, dst_addr: Int, n: Int) abi("C"):
     var dst = fp(dst_addr)
     var i = 0
     while i + W <= n:
-        dst.store(i, a.load[width=W](i) - b.load[width=W](i))
+        dst.store(i, a.unsafe_load[width=W](i) - b.unsafe_load[width=W](i))
         i += W
     while i < n:
         dst[i] = a[i] - b[i]
@@ -68,7 +68,7 @@ def mn_multiply(a_addr: Int, b_addr: Int, dst_addr: Int, n: Int) abi("C"):
     var dst = fp(dst_addr)
     var i = 0
     while i + W <= n:
-        dst.store(i, a.load[width=W](i) * b.load[width=W](i))
+        dst.store(i, a.unsafe_load[width=W](i) * b.unsafe_load[width=W](i))
         i += W
     while i < n:
         dst[i] = a[i] * b[i]
@@ -82,7 +82,7 @@ def mn_divide(a_addr: Int, b_addr: Int, dst_addr: Int, n: Int) abi("C"):
     var dst = fp(dst_addr)
     var i = 0
     while i + W <= n:
-        dst.store(i, a.load[width=W](i) / b.load[width=W](i))
+        dst.store(i, a.unsafe_load[width=W](i) / b.unsafe_load[width=W](i))
         i += W
     while i < n:
         dst[i] = a[i] / b[i]
@@ -119,7 +119,7 @@ def mn_negative(a_addr: Int, dst_addr: Int, n: Int) abi("C"):
     var dst = fp(dst_addr)
     var i = 0
     while i + W <= n:
-        dst.store(i, -a.load[width=W](i))
+        dst.store(i, -a.unsafe_load[width=W](i))
         i += W
     while i < n:
         dst[i] = -a[i]
@@ -132,7 +132,7 @@ def mn_absolute(a_addr: Int, dst_addr: Int, n: Int) abi("C"):
     var dst = fp(dst_addr)
     var i = 0
     while i + W <= n:
-        dst.store(i, abs(a.load[width=W](i)))
+        dst.store(i, abs(a.unsafe_load[width=W](i)))
         i += W
     while i < n:
         dst[i] = abs(a[i])
@@ -145,7 +145,7 @@ def mn_square(a_addr: Int, dst_addr: Int, n: Int) abi("C"):
     var dst = fp(dst_addr)
     var i = 0
     while i + W <= n:
-        var v = a.load[width=W](i)
+        var v = a.unsafe_load[width=W](i)
         dst.store(i, v * v)
         i += W
     while i < n:
@@ -159,7 +159,7 @@ def mn_sqrt(a_addr: Int, dst_addr: Int, n: Int) abi("C"):
     var dst = fp(dst_addr)
     var i = 0
     while i + W <= n:
-        dst.store(i, sqrt(a.load[width=W](i)))
+        dst.store(i, sqrt(a.unsafe_load[width=W](i)))
         i += W
     while i < n:
         dst[i] = sqrt(a[i])
@@ -172,7 +172,7 @@ def mn_exp(a_addr: Int, dst_addr: Int, n: Int) abi("C"):
     var dst = fp(dst_addr)
     var i = 0
     while i + W <= n:
-        dst.store(i, exp(a.load[width=W](i)))
+        dst.store(i, exp(a.unsafe_load[width=W](i)))
         i += W
     while i < n:
         dst[i] = exp(a[i])
@@ -185,7 +185,7 @@ def mn_log(a_addr: Int, dst_addr: Int, n: Int) abi("C"):
     var dst = fp(dst_addr)
     var i = 0
     while i + W <= n:
-        dst.store(i, log(a.load[width=W](i)))
+        dst.store(i, log(a.unsafe_load[width=W](i)))
         i += W
     while i < n:
         dst[i] = log(a[i])
@@ -198,7 +198,7 @@ def mn_sin(a_addr: Int, dst_addr: Int, n: Int) abi("C"):
     var dst = fp(dst_addr)
     var i = 0
     while i + W <= n:
-        dst.store(i, sin(a.load[width=W](i)))
+        dst.store(i, sin(a.unsafe_load[width=W](i)))
         i += W
     while i < n:
         dst[i] = sin(a[i])
@@ -211,7 +211,7 @@ def mn_cos(a_addr: Int, dst_addr: Int, n: Int) abi("C"):
     var dst = fp(dst_addr)
     var i = 0
     while i + W <= n:
-        dst.store(i, cos(a.load[width=W](i)))
+        dst.store(i, cos(a.unsafe_load[width=W](i)))
         i += W
     while i < n:
         dst[i] = cos(a[i])
@@ -230,7 +230,7 @@ def mn_tanh(a_addr: Int, dst_addr: Int, n: Int) abi("C"):
         var end = (worker + 1) * n // workers
         var i = start
         while i + W <= end:
-            dst.store(i, tanh(a.load[width=W](i)))
+            dst.store(i, tanh(a.unsafe_load[width=W](i)))
             i += W
         while i < end:
             dst[i] = tanh(a[i])
@@ -272,14 +272,14 @@ def mn_reduce(
             var acc3 = SIMD[DType.float64, W](0.0)
             var j = 0
             while j + 4 * W <= cols:
-                acc0 += row.load[width=W](j)
-                acc1 += row.load[width=W](j + W)
-                acc2 += row.load[width=W](j + 2 * W)
-                acc3 += row.load[width=W](j + 3 * W)
+                acc0 += row.unsafe_load[width=W](j)
+                acc1 += row.unsafe_load[width=W](j + W)
+                acc2 += row.unsafe_load[width=W](j + 2 * W)
+                acc3 += row.unsafe_load[width=W](j + 3 * W)
                 j += 4 * W
             var vector_total = acc0 + acc1 + acc2 + acc3
             while j + W <= cols:
-                vector_total += row.load[width=W](j)
+                vector_total += row.unsafe_load[width=W](j)
                 j += W
             var total = vector_total.reduce_add()
             while j < cols:
@@ -443,7 +443,7 @@ def mn_sort(
         var input_row = a + r * cols
         var j = 0
         while j + W <= cols:
-            dst_row.store(j, input_row.load[width=W](j))
+            dst_row.store(j, input_row.unsafe_load[width=W](j))
             j += W
         while j < cols:
             dst_row[j] = input_row[j]
@@ -501,7 +501,7 @@ def mn_sort(
             if not in_dst:
                 j = 0
                 while j + W <= numeric_end:
-                    dst_row.store(j, src.load[width=W](j))
+                    dst_row.store(j, src.unsafe_load[width=W](j))
                     j += W
                 while j < numeric_end:
                     dst_row[j] = src[j]
@@ -576,7 +576,7 @@ def mn_dot(a_addr: Int, b_addr: Int, n: Int) abi("C") -> Float64:
     var acc = SIMD[DType.float64, W](0.0)
     var i = 0
     while i + W <= n:
-        acc += a.load[width=W](i) * b.load[width=W](i)
+        acc += a.unsafe_load[width=W](i) * b.unsafe_load[width=W](i)
         i += W
     var total = acc.reduce_add()
     while i < n:
@@ -612,11 +612,11 @@ def mn_matmul(
                 var acc3 = SIMD[DType.float64, W](0.0)
                 var q = 0
                 while q + W <= k:
-                    var values = row.load[width=W](q)
-                    acc0 += values * (b + j * k).load[width=W](q)
-                    acc1 += values * (b + (j + 1) * k).load[width=W](q)
-                    acc2 += values * (b + (j + 2) * k).load[width=W](q)
-                    acc3 += values * (b + (j + 3) * k).load[width=W](q)
+                    var values = row.unsafe_load[width=W](q)
+                    acc0 += values * (b + j * k).unsafe_load[width=W](q)
+                    acc1 += values * (b + (j + 1) * k).unsafe_load[width=W](q)
+                    acc2 += values * (b + (j + 2) * k).unsafe_load[width=W](q)
+                    acc3 += values * (b + (j + 3) * k).unsafe_load[width=W](q)
                     q += W
                 var total0 = acc0.reduce_add()
                 var total1 = acc1.reduce_add()
@@ -639,7 +639,7 @@ def mn_matmul(
                 var acc = SIMD[DType.float64, W](0.0)
                 var q = 0
                 while q + W <= k:
-                    acc += row.load[width=W](q) * source.load[width=W](q)
+                    acc += row.unsafe_load[width=W](q) * source.unsafe_load[width=W](q)
                     q += W
                 var total = acc.reduce_add()
                 while q < k:
