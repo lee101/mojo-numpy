@@ -14,6 +14,8 @@ from .core import (
     argsort,
     clip,
     cos,
+    cumprod,
+    cumsum,
     divide,
     exp,
     log,
@@ -72,6 +74,7 @@ inf = _np.inf
 pi = _np.pi
 
 __all__ = [
+    "cumprod", "cumsum",
     "abs", "absolute", "add", "amax", "amin", "argmax", "argmin", "argsort",
     "clip", "cos", "divide", "dot", "exp", "linalg", "log", "matmul", "max",
     "maximum", "mean", "min", "minimum", "multiply", "negative", "prod",

@@ -26,6 +26,33 @@ def _out(result, output):
     return target
 
 
+def _scan(a, axis, dtype, out, product):
+    _dtype_ok(dtype)
+    x = f64(a)
+    if axis is None or x.ndim == 0:
+        x = x.reshape(-1)
+    dim = 0 if axis is None else operator.index(axis)
+    if not -x.ndim <= dim < x.ndim:
+        raise _np.exceptions.AxisError(dim, ndim=x.ndim)
+    dim %= x.ndim
+    result = _np.empty(x.shape, dtype=_np.float64)
+    if out is not None and out.shape != x.shape:
+        raise ValueError("output shape must match scan shape")
+    if x.size:
+        inner = x.strides[dim] // x.itemsize if x.shape[dim] > 1 else 1
+        length = x.shape[dim]
+        lib().mn_scan(addr(x), addr(result), x.size // (inner * length), length, inner, product)
+    return _out(result, out)
+
+
+def cumsum(a, axis=None, dtype=None, out=None):
+    return _scan(a, axis, dtype, out, 0)
+
+
+def cumprod(a, axis=None, dtype=None, out=None):
+    return _scan(a, axis, dtype, out, 1)
+
+
 def _binary(name, x1, x2, output=None, *, dtype=None, where=True):
     _dtype_ok(dtype)
     if where is not True:

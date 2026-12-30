@@ -6,7 +6,7 @@ function names and signatures for the covered operations while moving the
 numeric loops into one compiled shared library.
 
 The Python package is named `mojonumpy`, so it can be installed alongside real
-NumPy:
+NumPy. The same implementation is also available as `import numpymojo as np`:
 
 ```python
 import mojonumpy as np
@@ -33,6 +33,7 @@ This prints:
 | Elementwise ufuncs | `add`, `subtract`, `multiply`, `divide`, `maximum`, `minimum`, `negative`, `absolute`, `square`, `sqrt`, `exp`, `log`, `sin`, `cos`, `tanh`, `clip` |
 | Reductions | `sum`, `prod`, `min`, `max`, `mean`, `var`, `std`, `argmin`, `argmax`; arbitrary axes, tuples of axes, `keepdims`, `initial`, and `out` where applicable |
 | Sorting | `sort`, `argsort`; any axis or flattened, stable ordering, NumPy-compatible NaN placement |
+| Prefix scans | `cumsum`, `cumprod` with axis, float64 and out; SIMD across independent lanes |
 | Linear algebra | `dot` and broadcasting `matmul` for vectors/matrices, `norm`, `solve`, `inv`, `det`, `cholesky` |
 | Random | `default_rng`, `Generator.random`, `uniform`, `normal`, `standard_normal`, `integers`, plus the common module-level functions |
 | Array plumbing | Common creation, reshape, stacking, comparison, dtype, and constant names are forwarded to NumPy |
@@ -88,7 +89,10 @@ Large numeric sorts use parallel quicksort partitions and merge passes, cutting
 the gap substantially while remaining behind NumPy's tuned sort. CPU matrix
 multiplication uses row-major OpenBLAS without a transpose or intermediate copy,
 with the SIMD Mojo microkernel retained as a fallback. Explicit
-`matmul(..., device="gpu")` uses a Mojo GPU kernel and silently falls back to
+`matmul(..., device="gpu")` only attempts dispatch when the caller confirms
+an existing GPU lease with `MOJO_GPU_ADMITTED=1`. This flag does not acquire a
+lease. Otherwise it uses CPU. Use `device="gpu_strict"` to reject fallback,
+as the GPU benchmark does. The non-strict mode also falls back to
 CPU if no compatible device is available, less than 4000 MiB is free, or total
 device allocation would exceed 2 GiB. The guarded GPU benchmark allocates about
 24 MiB. The large `solve` win is specific to the NumPy/BLAS build on this

@@ -252,6 +252,32 @@ def mn_clip(
         dst[i] = min(max(a[i], lo), hi)
 
 
+@export("mn_scan")
+def mn_scan(src: Int, dst: Int, outer: Int, length: Int, inner: Int, product: Int) abi("C"):
+    var x = fp(src)
+    var y = fp(dst)
+    for batch in range(outer):
+        var base = batch * length * inner
+        var j = 0
+        # Consecutive lanes are independent scans for a non-final axis.
+        while j + W <= inner:
+            var acc = SIMD[DType.float64, W](1.0 if product != 0 else 0.0)
+            for i in range(length):
+                var pos = base + i * inner + j
+                var v = x.unsafe_load[width=W](pos)
+                acc = acc * v if product != 0 else acc + v
+                y.unsafe_store(pos, acc)
+            j += W
+        while j < inner:
+            var scalar = Float64(1.0 if product != 0 else 0.0)
+            for i in range(length):
+                var pos = base + i * inner + j
+                var value = x.unsafe_load(pos)
+                scalar = scalar * value if product != 0 else scalar + value
+                y.unsafe_store(pos, scalar)
+            j += 1
+
+
 @export("mn_reduce")
 def mn_reduce(
     a_addr: Int,

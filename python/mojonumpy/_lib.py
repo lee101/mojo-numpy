@@ -30,6 +30,7 @@ _SIGNATURES = {
     "mn_tanh": ([I, I, I], None),
     "mn_clip": ([I, I, I, F, F], None),
     "mn_reduce": ([I, I, I, I, I, I], None),
+    "mn_scan": ([I, I, I, I, I, I], None),
     "mn_argreduce": ([I, I, I, I, I], None),
     "mn_sort": ([I, I, I, I, I], None),
     "mn_sort_inplace": ([I, I], None),
@@ -149,7 +150,7 @@ def f64(value, *, copy: bool = False) -> np.ndarray:
     if copy:
         return np.array(source, dtype=np.float64, order="C", copy=True)
     result = np.asarray(source, dtype=np.float64)
-    return result if result.flags.c_contiguous else np.ascontiguousarray(result)
+    return np.require(result, requirements=["C","A"])
 
 
 def addr(value: np.ndarray) -> int:

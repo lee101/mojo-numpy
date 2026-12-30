@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import numpy as _np
 
 from ._lib import addr, blas_matmul, f64, lib, parallel_calls, parallel_workers
@@ -19,8 +20,11 @@ def _matrix(value):
 def matmul(x1, x2, out=None, *, dtype=None, device="cpu", **kwargs):
     if dtype is not None and _np.dtype(dtype) != _np.dtype(_np.float64):
         raise TypeError("the Mojo kernel subset currently supports float64 output")
-    if device not in ("cpu", "gpu"):
-        raise ValueError("device must be 'cpu' or 'gpu'")
+    if device not in ("cpu", "gpu", "gpu_strict"):
+        raise ValueError("unknown device")
+    admitted = os.environ.get("MOJO_GPU_ADMITTED") == "1"
+    if device == "gpu_strict" and not admitted:
+        raise RuntimeError("GPU admission required")
     a = _np.asarray(x1)
     b = _np.asarray(x2)
     a_was_vector = a.ndim == 1
@@ -46,7 +50,7 @@ def matmul(x1, x2, out=None, *, dtype=None, device="cpu", **kwargs):
             target.fill(0.0)
             continue
         gpu_bytes = left.nbytes + right_matrix.nbytes + target.nbytes
-        if device == "gpu" and gpu_bytes < 2 * 1024**3 and lib().mn_matmul_gpu(
+        if device != "cpu" and admitted and gpu_bytes < 2 * 1024**3 and lib().mn_matmul_gpu(
             addr(left),
             addr(right_matrix),
             addr(target),
@@ -55,6 +59,8 @@ def matmul(x1, x2, out=None, *, dtype=None, device="cpu", **kwargs):
             right_matrix.shape[1],
         ):
             continue
+        if device == "gpu_strict":
+            raise RuntimeError("GPU dispatch declined")
         if blas_matmul(left, right_matrix, target):
             continue
         right = f64(_np.swapaxes(right_matrix, -1, -2))

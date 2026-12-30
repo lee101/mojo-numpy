@@ -63,6 +63,7 @@ def cases(gpu_free_mib):
 
     r = rng.normal(size=5_000_000)
     yield "sum (5M)", lambda: mnp.sum(r), lambda: np.sum(r)
+    yield "cumsum (5M)", lambda: mnp.cumsum(r), lambda: np.cumsum(r)
 
     s = rng.normal(size=1_000_000)
     yield "sort (1M)", lambda: mnp.sort(s), lambda: np.sort(s)
@@ -76,7 +77,7 @@ def cases(gpu_free_mib):
         gpu_right = rng.normal(size=(1024, 1024))
         yield (
             "matmul GPU (1024x1024)",
-            lambda: mnp.matmul(gpu_left, gpu_right, device="gpu"),
+            lambda: mnp.matmul(gpu_left, gpu_right, device="gpu_strict"),
             lambda: np.matmul(gpu_left, gpu_right),
         )
 
@@ -107,7 +108,7 @@ def equivalent(name, ours, theirs):
 
 def main():
     print(f"Machine: {cpu_name()}; {platform.system()} {platform.release()}")
-    gpu_free_mib = gpu_memory_free_mib()
+    gpu_free_mib = gpu_memory_free_mib() if os.getenv("MOJO_GPU_ADMITTED") == "1" else 0
     if gpu_free_mib < 4000:
         detail = f"only {gpu_free_mib} MiB free" if gpu_free_mib else "no GPU available"
         print(f"GPU benchmark skipped: {detail}")
